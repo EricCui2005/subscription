@@ -1,0 +1,7 @@
+import {
+  SUBSCRIPTIONS_HUB_ABI,
+  HUB_ADDRESSES,
+  USDC_ADDRESSES,
+} from "@subscription/contracts";
+
+export { SUBSCRIPTIONS_HUB_ABI, HUB_ADDRESSES, USDC_ADDRESSES };

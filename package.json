@@ -1,0 +1,24 @@
+{
+  "name": "subscription",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "contracts:compile": "npm run compile -w packages/contracts",
+    "contracts:test": "npm run test -w packages/contracts",
+    "contracts:deploy:local": "npm run deploy:local -w packages/contracts",
+    "contracts:deploy:sepolia": "npm run deploy:sepolia -w packages/contracts",
+    "contracts:deploy:mainnet": "npm run deploy:mainnet -w packages/contracts",
+    "frontend:dev": "npm run dev -w packages/frontend",
+    "frontend:build": "npm run build -w packages/frontend",
+    "worker:dev": "npm run dev -w packages/worker"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
