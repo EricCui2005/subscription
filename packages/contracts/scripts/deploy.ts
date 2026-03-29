@@ -25,6 +25,16 @@ async function main() {
     if (hre.network.name === "localhost" || hre.network.name === "baseSepolia") {
       const usdc = await hre.viem.deployContract("MockUSDC");
       console.log("MockUSDC deployed to:", usdc.address);
+
+      // Mint 100,000 USDC to each Hardhat test account for local dev
+      if (hre.network.name === "localhost") {
+        const wallets = await hre.viem.getWalletClients();
+        const mintAmount = 100_000_000_000n; // 100,000 USDC (6 decimals)
+        for (const wallet of wallets) {
+          await usdc.write.mint([wallet.account.address, mintAmount]);
+        }
+        console.log(`Minted 100,000 MockUSDC to ${wallets.length} test accounts`);
+      }
     }
 
     console.log("\nTo verify on BaseScan:");
