@@ -4,7 +4,7 @@ export const HUB_ADDRESSES = {
   // Base Mainnet
   8453: "0x0000000000000000000000000000000000000000" as const,
   // Base Sepolia
-  84532: "0x0000000000000000000000000000000000000000" as const,
+  84532: "0x4d170615f93423548cf2fde3b224935e1d17668c" as const,
   // Local Hardhat
   31337: "0x5fbdb2315678afecb367f032d93f642f64180aa3" as const,
 } as const;
@@ -14,7 +14,7 @@ export const USDC_ADDRESSES = {
   // Base Mainnet (native USDC)
   8453: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" as const,
   // Base Sepolia (MockUSDC — update after deploy)
-  84532: "0x0000000000000000000000000000000000000000" as const,
+  84532: "0x94d5617f317e72f086aa50c85b436323de1abb2b" as const,
   // Local Hardhat (MockUSDC — update after deploy)
   31337: "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512" as const,
 } as const;

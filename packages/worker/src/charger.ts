@@ -13,7 +13,8 @@ export async function runChargePass() {
     return;
   }
 
-  const now = BigInt(Math.floor(Date.now() / 1000));
+  const block = await publicClient.getBlock();
+  const now = block.timestamp;
   const dueSubIds: bigint[] = [];
 
   // Scan all subscriptions for due ones
@@ -50,7 +51,7 @@ export async function runChargePass() {
         args: [batch],
       });
 
-      const receipt = await publicClient.waitForTransactionReceipt({ hash });
+      const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 60_000 });
       console.log(`Batch charged. Tx: ${receipt.transactionHash}`);
     } catch (error) {
       console.error("Batch charge failed:", error);

@@ -20,8 +20,12 @@ export function CreatePlanForm() {
   } = useCreatePlan();
 
   const [price, setPrice] = useState("");
-  const [period, setPeriod] = useState(String(PERIOD_PRESETS["30 Days"]));
+  const [periodPreset, setPeriodPreset] = useState(String(PERIOD_PRESETS["30 Days"]));
+  const [customPeriod, setCustomPeriod] = useState("");
   const [metadataURI, setMetadataURI] = useState("");
+
+  const isCustom = periodPreset === "custom";
+  const period = isCustom ? customPeriod : periodPreset;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,8 +97,8 @@ export function CreatePlanForm() {
           Billing Period
         </label>
         <select
-          value={period}
-          onChange={(e) => setPeriod(e.target.value)}
+          value={periodPreset}
+          onChange={(e) => setPeriodPreset(e.target.value)}
           className="w-full bg-gray-800 border border-gray-700 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-500"
         >
           {Object.entries(PERIOD_PRESETS).map(([label, seconds]) => (
@@ -102,7 +106,20 @@ export function CreatePlanForm() {
               {label}
             </option>
           ))}
+          <option value="custom">Custom (seconds)</option>
         </select>
+        {isCustom && (
+          <input
+            type="number"
+            min="1"
+            step="1"
+            value={customPeriod}
+            onChange={(e) => setCustomPeriod(e.target.value)}
+            placeholder="e.g. 60 for 1 minute"
+            className="w-full mt-2 bg-gray-800 border border-gray-700 rounded px-4 py-2 text-white focus:outline-none focus:border-blue-500"
+            required
+          />
+        )}
       </div>
 
       <div>

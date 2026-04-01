@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+
+# Hardhat compilation
+packages/contracts/artifacts/
+packages/contracts/cache/
+
+# Auto-generated TypeScript contract bindings
+packages/contracts/typechain-types/
+
+# TypeScript compiled output
+dist/
+
+# Environment files (secrets)
+.env
+.env.local
+
+# OS files
+.DS_Store

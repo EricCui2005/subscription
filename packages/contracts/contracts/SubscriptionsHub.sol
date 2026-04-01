@@ -2,12 +2,15 @@
 pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /// @title SubscriptionsHub - On-chain recurring subscription payments
 /// @notice Pull-based recurring payment model (ERC-948 style) using ERC20 tokens
 /// @dev Subscribers approve token once, worker calls chargeMany periodically
 contract SubscriptionsHub is ReentrancyGuard {
+    using SafeERC20 for IERC20;
+
     // ============ Structs ============
 
     struct Plan {
@@ -263,12 +266,10 @@ contract SubscriptionsHub is ReentrancyGuard {
         uint256 payout = uint256(price) - fee;
 
         IERC20 erc20 = IERC20(token);
-        bool success = erc20.transferFrom(subscriber, provider, payout);
-        if (!success) revert ChargeFailed();
+        erc20.safeTransferFrom(subscriber, provider, payout);
 
         if (fee > 0) {
-            bool feeSuccess = erc20.transferFrom(subscriber, feeCollector, fee);
-            if (!feeSuccess) revert ChargeFailed();
+            erc20.safeTransferFrom(subscriber, feeCollector, fee);
         }
 
         emit SubscriptionCharged(subId, subscriptions[subId].planId, price, fee);
@@ -345,22 +346,20 @@ contract SubscriptionsHub is ReentrancyGuard {
         uint256 payout = uint256(plan.price) - fee;
 
         IERC20 erc20 = IERC20(plan.token);
-        bool success = erc20.transferFrom(
+        erc20.safeTransferFrom(
             subscriptions[subId].subscriber,
             plan.provider,
             payout
         );
-        if (!success) revert ChargeFailed();
 
         if (fee > 0) {
-            bool feeSuccess = erc20.transferFrom(
+            erc20.safeTransferFrom(
                 subscriptions[subId].subscriber,
                 feeCollector,
                 fee
             );
-            if (!feeSuccess) revert ChargeFailed();
         }
 
-        emit SubscriptionCharged(subId, plan.provider == address(0) ? 0 : subscriptions[subId].planId, plan.price, fee);
+        emit SubscriptionCharged(subId, subscriptions[subId].planId, plan.price, fee);
     }
 }

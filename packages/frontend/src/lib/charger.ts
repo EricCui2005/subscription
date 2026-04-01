@@ -2,7 +2,7 @@ import { SUBSCRIPTIONS_HUB_ABI } from "@subscription/contracts";
 import { getConfig, BATCH_SIZE } from "./worker-config";
 
 export interface BatchResult {
-  ids: bigint[];
+  ids: string[];
   txHash: string;
   status: "success" | "failed";
   error?: string;
@@ -27,7 +27,8 @@ export async function runChargePass(): Promise<ChargePassResult> {
     return { totalSubs: 0, dueCount: 0, batches: [] };
   }
 
-  const now = BigInt(Math.floor(Date.now() / 1000));
+  const block = await publicClient.getBlock();
+  const now = block.timestamp;
   const dueSubIds: bigint[] = [];
 
   for (let i = 0n; i < totalSubs; i++) {
@@ -58,15 +59,15 @@ export async function runChargePass(): Promise<ChargePassResult> {
         args: [batch],
       });
 
-      const receipt = await publicClient.waitForTransactionReceipt({ hash });
+      const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 60_000 });
       batches.push({
-        ids: batch,
+        ids: batch.map(String),
         txHash: receipt.transactionHash,
         status: "success",
       });
     } catch (error) {
       batches.push({
-        ids: batch,
+        ids: batch.map(String),
         txHash: "",
         status: "failed",
         error: error instanceof Error ? error.message : String(error),

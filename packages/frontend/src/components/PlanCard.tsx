@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePlan, usePlanSubscriptions } from "@/hooks/useSubscriptionsHub";
+import { usePlan, usePlanSubscriptions, useSubscription } from "@/hooks/useSubscriptionsHub";
 import { formatUSDC, formatPeriod, shortenAddress } from "@/lib/utils";
 
 export function PlanCard({ planId }: { planId: bigint }) {
   const { data: plan } = usePlan(planId);
-  const { data: subs } = usePlanSubscriptions(planId);
+  const { data: subIds } = usePlanSubscriptions(planId);
 
   if (!plan) return null;
 
@@ -35,7 +35,7 @@ export function PlanCard({ planId }: { planId: bigint }) {
         {plan.metadataURI && (
           <p className="truncate">Metadata: {plan.metadataURI}</p>
         )}
-        <p>Subscribers: {subs ? subs.length : 0}</p>
+        <ActiveSubCount subIds={subIds} />
       </div>
 
       <Link
@@ -46,4 +46,35 @@ export function PlanCard({ planId }: { planId: bigint }) {
       </Link>
     </div>
   );
+}
+
+function ActiveSubCount({ subIds }: { subIds: readonly bigint[] | undefined }) {
+  if (!subIds || subIds.length === 0) return <p>Active subscribers: 0</p>;
+
+  return (
+    <p>
+      Active subscribers:{" "}
+      <ActiveCounter subIds={subIds} index={0} count={0} />
+    </p>
+  );
+}
+
+function ActiveCounter({
+  subIds,
+  index,
+  count,
+}: {
+  subIds: readonly bigint[];
+  index: number;
+  count: number;
+}) {
+  const { data: sub } = useSubscription(subIds[index]);
+
+  const newCount = count + (sub?.active ? 1 : 0);
+
+  if (index + 1 < subIds.length) {
+    return <ActiveCounter subIds={subIds} index={index + 1} count={newCount} />;
+  }
+
+  return <>{newCount}</>;
 }
