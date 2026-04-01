@@ -245,8 +245,7 @@ contract SubscriptionsHub is ReentrancyGuard {
                 // success
             } catch {
                 // Silently skip — subscriber may have revoked allowance or insufficient balance
-                // Reset nextChargeTime so worker retries next pass
-                sub.nextChargeTime = uint64(block.timestamp);
+                // nextChargeTime stays advanced to prevent retry every pass (gas drain)
             }
         }
     }
