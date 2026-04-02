@@ -2,7 +2,7 @@
 // Update these after deployment
 export const HUB_ADDRESSES = {
   // Base Mainnet
-  8453: "0x0000000000000000000000000000000000000000" as const,
+  8453: "0x4d170615f93423548cf2fde3b224935e1d17668c" as const,
   // Base Sepolia
   84532: "0x4d170615f93423548cf2fde3b224935e1d17668c" as const,
   // Local Hardhat

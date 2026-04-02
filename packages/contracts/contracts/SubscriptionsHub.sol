@@ -4,11 +4,12 @@ pragma solidity ^0.8.20;
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import "@openzeppelin/contracts/utils/Pausable.sol";
 
 /// @title SubscriptionsHub - On-chain recurring subscription payments
 /// @notice Pull-based recurring payment model (ERC-948 style) using ERC20 tokens
 /// @dev Subscribers approve token once, worker calls chargeMany periodically
-contract SubscriptionsHub is ReentrancyGuard {
+contract SubscriptionsHub is ReentrancyGuard, Pausable {
     using SafeERC20 for IERC20;
 
     // ============ Structs ============
@@ -84,6 +85,8 @@ contract SubscriptionsHub is ReentrancyGuard {
         address indexed newOwner
     );
 
+    event ChargeFailed(uint256 indexed subId, uint256 indexed planId);
+
     // ============ Errors ============
 
     error Unauthorized();
@@ -95,7 +98,6 @@ contract SubscriptionsHub is ReentrancyGuard {
     error SubscriptionNotActive();
     error NotDue();
     error FeeExceedsMax();
-    error ChargeFailed();
 
     // ============ Modifiers ============
 
@@ -169,7 +171,7 @@ contract SubscriptionsHub is ReentrancyGuard {
 
     /// @notice Subscribe to a plan. Pulls first charge immediately.
     /// @param planId The plan to subscribe to
-    function subscribe(uint256 planId) external nonReentrant returns (uint256 subId) {
+    function subscribe(uint256 planId) external nonReentrant whenNotPaused returns (uint256 subId) {
         if (planId >= plans.length) revert InvalidPlan();
         Plan storage plan = plans[planId];
         if (!plan.active) revert PlanNotActive();
@@ -215,7 +217,7 @@ contract SubscriptionsHub is ReentrancyGuard {
 
     /// @notice Charge a single subscription (reverts on failure)
     /// @param subId The subscription to charge
-    function chargeSubscription(uint256 subId) external nonReentrant {
+    function chargeSubscription(uint256 subId) external nonReentrant whenNotPaused {
         if (subId >= subscriptions.length) revert SubscriptionNotActive();
         Subscription storage sub = subscriptions[subId];
         if (!sub.active) revert SubscriptionNotActive();
@@ -228,7 +230,7 @@ contract SubscriptionsHub is ReentrancyGuard {
 
     /// @notice Batch charge multiple subscriptions. Silently skips failures.
     /// @param subIds Array of subscription IDs to charge
-    function chargeMany(uint256[] calldata subIds) external nonReentrant {
+    function chargeMany(uint256[] calldata subIds) external nonReentrant whenNotPaused {
         for (uint256 i = 0; i < subIds.length; i++) {
             uint256 subId = subIds[i];
             if (subId >= subscriptions.length) continue;
@@ -244,8 +246,9 @@ contract SubscriptionsHub is ReentrancyGuard {
             try this.executeCharge(subId, sub.subscriber, plan.token, plan.price, plan.provider) {
                 // success
             } catch {
-                // Silently skip — subscriber may have revoked allowance or insufficient balance
+                // Skip — subscriber may have revoked allowance or insufficient balance
                 // nextChargeTime stays advanced to prevent retry every pass (gas drain)
+                emit ChargeFailed(subId, sub.planId);
             }
         }
     }
@@ -258,7 +261,7 @@ contract SubscriptionsHub is ReentrancyGuard {
         address token,
         uint96 price,
         address provider
-    ) external {
+    ) external whenNotPaused {
         if (msg.sender != address(this)) revert Unauthorized();
 
         uint256 fee = (uint256(price) * feeBps) / BPS_DENOMINATOR;
@@ -275,6 +278,16 @@ contract SubscriptionsHub is ReentrancyGuard {
     }
 
     // ============ Admin Functions ============
+
+    /// @notice Pause the contract (blocks subscribe, charge, chargeMany)
+    function pause() external onlyOwner {
+        _pause();
+    }
+
+    /// @notice Unpause the contract
+    function unpause() external onlyOwner {
+        _unpause();
+    }
 
     /// @notice Update the protocol fee
     function setFeeBps(uint256 _feeBps) external onlyOwner {

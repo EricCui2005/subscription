@@ -5,9 +5,17 @@ import { createPublicClient, createWalletClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { hardhat, baseSepolia, base } from "viem/chains";
 
-export const RPC_URL = process.env.RPC_URL || "http://127.0.0.1:8545";
-export const PRIVATE_KEY = process.env.PRIVATE_KEY || "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"; // Hardhat account #0
-export const HUB_ADDRESS = (process.env.HUB_ADDRESS || "0x5fbdb2315678afecb367f032d93f642f64180aa3") as `0x${string}`;
+function getEnvOrThrow(key: string): string {
+  const value = process.env[key];
+  if (!value) {
+    throw new Error(`Missing required environment variable: ${key}`);
+  }
+  return value;
+}
+
+const RPC_URL = process.env.RPC_URL || "http://127.0.0.1:8545";
+const PRIVATE_KEY = getEnvOrThrow("PRIVATE_KEY");
+export const HUB_ADDRESS = getEnvOrThrow("HUB_ADDRESS") as `0x${string}`;
 export const BATCH_SIZE = parseInt(process.env.BATCH_SIZE || "50", 10);
 export const INTERVAL_MS = parseInt(process.env.INTERVAL_MS || "60000", 10);
 

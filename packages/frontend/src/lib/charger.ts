@@ -60,6 +60,9 @@ export async function runChargePass(): Promise<ChargePassResult> {
       });
 
       const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 60_000 });
+      if (receipt.status === "reverted") {
+        throw new Error(`Transaction reverted: ${receipt.transactionHash}`);
+      }
       batches.push({
         ids: batch.map(String),
         txHash: receipt.transactionHash,

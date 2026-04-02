@@ -4,7 +4,7 @@ Pull-based recurring subscription service using USDC on Base. Creators make plan
 
 ## Architecture
 
-- **SubscriptionsHub.sol** — Single contract managing plans, subscriptions, and charges
+- **SubscriptionsHub.sol** — Single contract managing plans, subscriptions, and charges (with Pausable emergency stop)
 - **Frontend** — Next.js + wagmi + RainbowKit for creators and subscribers
 - **Worker** — Node.js service that scans and batch-charges due subscriptions
 

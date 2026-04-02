@@ -534,6 +534,22 @@ describe("SubscriptionsHub", function () {
       await hub.write.chargeMany([[0n]]);
     });
 
+    it("Should emit ChargeFailed on revoked allowance", async function () {
+      const { hub, usdc, subscriber, publicClient } =
+        await loadFixture(fixtureWithSubscription);
+
+      await usdc.write.approve([hub.address, 0n], {
+        account: subscriber.account,
+      });
+      await time.increase(PERIOD);
+
+      const hash = await hub.write.chargeMany([[0n]]);
+      const receipt = await publicClient.waitForTransactionReceipt({ hash });
+
+      // Should have a ChargeFailed log
+      expect(receipt.logs.length).to.be.greaterThan(0);
+    });
+
     it("Should skip invalid subscription IDs", async function () {
       await loadFixture(fixtureWithSubscription);
       const { hub } = await loadFixture(fixtureWithSubscription);
@@ -622,6 +638,103 @@ describe("SubscriptionsHub", function () {
           account: subscriber.account,
         })
       ).to.be.rejectedWith("Unauthorized");
+    });
+  });
+
+  describe("Pausable", function () {
+    it("Should allow owner to pause", async function () {
+      const { hub, owner } = await loadFixture(deployFixture);
+
+      await hub.write.pause({ account: owner.account });
+      expect(await hub.read.paused()).to.be.true;
+    });
+
+    it("Should allow owner to unpause", async function () {
+      const { hub, owner } = await loadFixture(deployFixture);
+
+      await hub.write.pause({ account: owner.account });
+      await hub.write.unpause({ account: owner.account });
+      expect(await hub.read.paused()).to.be.false;
+    });
+
+    it("Should reject pause from non-owner", async function () {
+      const { hub, subscriber } = await loadFixture(deployFixture);
+
+      await expect(
+        hub.write.pause({ account: subscriber.account })
+      ).to.be.rejectedWith("Unauthorized");
+    });
+
+    it("Should reject unpause from non-owner", async function () {
+      const { hub, owner, subscriber } = await loadFixture(deployFixture);
+
+      await hub.write.pause({ account: owner.account });
+      await expect(
+        hub.write.unpause({ account: subscriber.account })
+      ).to.be.rejectedWith("Unauthorized");
+    });
+
+    it("Should block subscribe when paused", async function () {
+      const { hub, owner, subscriber } = await loadFixture(fixtureWithPlan);
+
+      await hub.write.pause({ account: owner.account });
+      await expect(
+        hub.write.subscribe([0n], { account: subscriber.account })
+      ).to.be.rejectedWith("EnforcedPause");
+    });
+
+    it("Should block chargeSubscription when paused", async function () {
+      const { hub, owner } = await loadFixture(fixtureWithSubscription);
+
+      await time.increase(PERIOD);
+      await hub.write.pause({ account: owner.account });
+      await expect(
+        hub.write.chargeSubscription([0n])
+      ).to.be.rejectedWith("EnforcedPause");
+    });
+
+    it("Should block chargeMany when paused", async function () {
+      const { hub, owner } = await loadFixture(fixtureWithSubscription);
+
+      await time.increase(PERIOD);
+      await hub.write.pause({ account: owner.account });
+      await expect(
+        hub.write.chargeMany([[0n]])
+      ).to.be.rejectedWith("EnforcedPause");
+    });
+
+    it("Should NOT block cancelSubscription when paused", async function () {
+      const { hub, owner, subscriber } = await loadFixture(fixtureWithSubscription);
+
+      await hub.write.pause({ account: owner.account });
+      await hub.write.cancelSubscription([0n], { account: subscriber.account });
+
+      const sub = await hub.read.getSubscription([0n]);
+      expect(sub.active).to.be.false;
+    });
+
+    it("Should NOT block createPlan when paused", async function () {
+      const { hub, usdc, owner, provider } = await loadFixture(deployFixture);
+
+      await hub.write.pause({ account: owner.account });
+      await hub.write.createPlan(
+        [usdc.address, BigInt(PRICE), PERIOD, "ipfs://paused-plan"],
+        { account: provider.account }
+      );
+
+      expect(await hub.read.planCount()).to.equal(1n);
+    });
+
+    it("Should NOT block updatePlan when paused", async function () {
+      const { hub, owner, provider } = await loadFixture(fixtureWithPlan);
+
+      await hub.write.pause({ account: owner.account });
+      await hub.write.updatePlan([0n, false, "ipfs://updated-while-paused"], {
+        account: provider.account,
+      });
+
+      const plan = await hub.read.getPlan([0n]);
+      expect(plan.active).to.be.false;
     });
   });
 

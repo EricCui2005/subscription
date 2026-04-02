@@ -52,6 +52,9 @@ export async function runChargePass() {
       });
 
       const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 60_000 });
+      if (receipt.status === "reverted") {
+        throw new Error(`Transaction reverted: ${receipt.transactionHash}`);
+      }
       console.log(`Batch charged. Tx: ${receipt.transactionHash}`);
     } catch (error) {
       console.error("Batch charge failed:", error);
